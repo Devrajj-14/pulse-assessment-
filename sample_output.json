@@ -1,35 +1,26 @@
-{
-  "company_name": "Slack",
-  "date_range": {
-    "start": "2023-01-01",
-    "end": "2023-12-31"
+[
+  {
+    "title": "Excellent team communication platform",
+    "review": "Slack has revolutionized how our team communicates. The integration capabilities are outstanding, and the user interface is intuitive. We've seen a significant improvement in productivity since implementing Slack across our organization. The search functionality is particularly impressive, making it easy to find past conversations and shared files.",
+    "date": "2023-11-15T00:00:00",
+    "rating": 4.5,
+    "reviewer": "Sarah M.",
+    "source": "G2"
   },
-  "total_reviews": 3,
-  "sources_scraped": "all",
-  "reviews": [
-    {
-      "title": "Excellent team communication platform",
-      "description": "Slack has revolutionized how our team communicates. The integration capabilities are outstanding, and the user interface is intuitive. We've seen a significant improvement in productivity since implementing Slack across our organization. The search functionality is particularly impressive, making it easy to find past conversations and shared files.",
-      "date": "2023-11-15T00:00:00",
-      "rating": 4.5,
-      "reviewer": "Sarah M.",
-      "source": "G2"
-    },
-    {
-      "title": "Great for remote teams but can be overwhelming",
-      "description": "Slack is fantastic for keeping remote teams connected. The channel organization helps keep conversations focused, and the notification system ensures important messages don't get missed. However, it can become quite noisy with too many channels and integrations. The mobile app works well for staying connected on the go.",
-      "date": "2023-10-22T00:00:00",
-      "rating": 4.0,
-      "reviewer": "Michael R.",
-      "source": "Capterra"
-    },
-    {
-      "title": "Solid communication tool with room for improvement",
-      "description": "We've been using Slack for about 2 years now. It's reliable and has good integration options with other tools we use. The threading feature helps keep conversations organized. However, the pricing can get expensive as you add more users, and some advanced features are locked behind higher tiers. Overall, it's a solid choice for business communication.",
-      "date": "2023-09-08T00:00:00",
-      "rating": 4.0,
-      "reviewer": "Jennifer L.",
-      "source": "Trustpilot"
-    }
-  ]
-}
+  {
+    "title": "Great for remote teams but can be overwhelming",
+    "review": "Slack is fantastic for keeping remote teams connected. The channel organization helps keep conversations focused, and the notification system ensures important messages don't get missed. However, it can become quite noisy with too many channels and integrations. The mobile app works well for staying connected on the go.",
+    "date": "2023-10-22T00:00:00",
+    "rating": 4.0,
+    "reviewer": "Michael R.",
+    "source": "Capterra"
+  },
+  {
+    "title": "Solid communication tool with room for improvement",
+    "review": "We've been using Slack for about 2 years now. It's reliable and has good integration options with other tools we use. The threading feature helps keep conversations organized. However, the pricing can get expensive as you add more users, and some advanced features are locked behind higher tiers. Overall, it's a solid choice for business communication.",
+    "date": "2023-09-08T00:00:00",
+    "rating": 4.0,
+    "reviewer": "Jennifer L.",
+    "source": "Trustpilot"
+  }
+]

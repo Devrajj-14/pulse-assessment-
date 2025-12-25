@@ -100,15 +100,29 @@ class G2Scraper(ReviewScraper):
                     break
                     
                 page_reviews = []
+                page_dates = []
+                
                 for container in review_containers:
                     review_data = self._extract_review_data(container)
-                    if review_data and self.is_date_in_range(review_data['date']):
-                        page_reviews.append(review_data)
+                    if review_data:
+                        page_dates.append(review_data['date'])
+                        if self.is_date_in_range(review_data['date']):
+                            page_reviews.append(review_data)
                 
-                if not page_reviews:
+                # Add valid reviews from this page
+                reviews.extend(page_reviews)
+                
+                # Check if we should continue pagination
+                if page_dates:
+                    oldest_date = min(page_dates)
+                    # Stop if oldest review on page is older than our start date
+                    if oldest_date < self.start_date:
+                        logging.debug(f"Stopping G2 pagination: oldest date {oldest_date} < start_date {self.start_date}")
+                        break
+                else:
+                    # No dates found on page, stop
                     break
                     
-                reviews.extend(page_reviews)
                 page += 1
                 time.sleep(1)  # Rate limiting
                 
@@ -152,7 +166,7 @@ class G2Scraper(ReviewScraper):
             
             return {
                 'title': title,
-                'description': review_text,
+                'review': review_text,
                 'date': review_date,
                 'rating': rating,
                 'reviewer': reviewer,
@@ -221,7 +235,7 @@ class CapterraScraper(ReviewScraper):
                 EC.presence_of_element_located((By.CSS_SELECTOR, '[data-testid="review"]'))
             )
             
-            # Scroll to load more reviews
+            # Scroll to load more reviews with date-based stopping
             self._scroll_to_load_reviews(driver)
             
             # Extract reviews
@@ -240,18 +254,44 @@ class CapterraScraper(ReviewScraper):
                 
         return reviews
     
-    def _scroll_to_load_reviews(self, driver):
-        """Scroll to load more reviews dynamically"""
+    def _scroll_to_load_reviews(self, driver, max_scrolls=10):
+        """Scroll to load more reviews dynamically with date-based stopping"""
         last_height = driver.execute_script("return document.body.scrollHeight")
+        scroll_count = 0
         
-        while True:
+        while scroll_count < max_scrolls:
             driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
             time.sleep(2)
+            
+            # Check if we've loaded reviews that are too old
+            try:
+                review_elements = driver.find_elements(By.CSS_SELECTOR, '[data-testid="review"]')
+                if len(review_elements) > 5:  # Check last few reviews for dates
+                    last_reviews = review_elements[-3:]  # Check last 3 reviews
+                    dates = []
+                    
+                    for element in last_reviews:
+                        try:
+                            date_elem = element.find_element(By.CSS_SELECTOR, '[data-testid="review-date"]')
+                            if date_elem:
+                                date_str = date_elem.text
+                                review_date = parse_date(date_str)
+                                dates.append(review_date)
+                        except:
+                            continue
+                    
+                    # If we have dates and the oldest is before our start date, stop scrolling
+                    if dates and min(dates) < self.start_date:
+                        logging.debug(f"Stopping Capterra scrolling: found reviews older than {self.start_date}")
+                        break
+            except:
+                pass  # Continue scrolling if we can't check dates
             
             new_height = driver.execute_script("return document.body.scrollHeight")
             if new_height == last_height:
                 break
             last_height = new_height
+            scroll_count += 1
     
     def _extract_capterra_review_data(self, element) -> Optional[Dict]:
         """Extract review data from Capterra review element"""
@@ -287,7 +327,7 @@ class CapterraScraper(ReviewScraper):
             
             return {
                 'title': title,
-                'description': review_text,
+                'review': review_text,
                 'date': review_date,
                 'rating': rating,
                 'reviewer': reviewer,
@@ -364,15 +404,29 @@ class TrustpilotScraper(ReviewScraper):
                     break
                     
                 page_reviews = []
+                page_dates = []
+                
                 for container in review_containers:
                     review_data = self._extract_trustpilot_review_data(container)
-                    if review_data and self.is_date_in_range(review_data['date']):
-                        page_reviews.append(review_data)
+                    if review_data:
+                        page_dates.append(review_data['date'])
+                        if self.is_date_in_range(review_data['date']):
+                            page_reviews.append(review_data)
                 
-                if not page_reviews:
+                # Add valid reviews from this page
+                reviews.extend(page_reviews)
+                
+                # Check if we should continue pagination
+                if page_dates:
+                    oldest_date = min(page_dates)
+                    # Stop if oldest review on page is older than our start date
+                    if oldest_date < self.start_date:
+                        logging.debug(f"Stopping Trustpilot pagination: oldest date {oldest_date} < start_date {self.start_date}")
+                        break
+                else:
+                    # No dates found on page, stop
                     break
                     
-                reviews.extend(page_reviews)
                 page += 1
                 time.sleep(1)  # Rate limiting
                 
@@ -418,7 +472,7 @@ class TrustpilotScraper(ReviewScraper):
             
             return {
                 'title': title,
-                'description': review_text,
+                'review': review_text,
                 'date': review_date,
                 'rating': rating,
                 'reviewer': reviewer,
@@ -440,6 +494,10 @@ def main():
                        help='Source to scrape reviews from')
     parser.add_argument('--output', '-o', default='reviews.json', 
                        help='Output JSON file name (default: reviews.json)')
+    parser.add_argument('--output-format', choices=['array', 'wrapped'], default='array',
+                       help='Output format: array (just reviews list) or wrapped (with metadata)')
+    parser.add_argument('--max-scrolls', type=int, default=10,
+                       help='Maximum scrolls for Capterra (default: 10)')
     parser.add_argument('--verbose', '-v', action='store_true', 
                        help='Enable verbose logging')
     
@@ -493,17 +551,20 @@ def main():
     for review in all_reviews:
         review['date'] = review['date'].isoformat()
     
-    # Save to JSON file
-    output_data = {
-        'company_name': args.company_name,
-        'date_range': {
-            'start': args.start_date,
-            'end': args.end_date
-        },
-        'total_reviews': len(all_reviews),
-        'sources_scraped': args.source,
-        'reviews': all_reviews
-    }
+    # Create output based on format preference
+    if args.output_format == 'array':
+        output_data = all_reviews
+    else:  # wrapped format
+        output_data = {
+            'company_name': args.company_name,
+            'date_range': {
+                'start': args.start_date,
+                'end': args.end_date
+            },
+            'total_reviews': len(all_reviews),
+            'sources_scraped': args.source,
+            'reviews': all_reviews
+        }
     
     try:
         with open(args.output, 'w', encoding='utf-8') as f:

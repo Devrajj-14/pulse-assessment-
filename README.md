@@ -39,6 +39,8 @@ python review_scraper.py "Company Name" "2023-01-01" "2023-12-31" g2
 ### Optional Parameters
 
 - `--output`, `-o`: Specify output JSON file name (default: `reviews.json`)
+- `--output-format`: Choose output format (`array` or `wrapped`, default: `array`)
+- `--max-scrolls`: Maximum scrolls for Capterra pagination (default: 10)
 - `--verbose`, `-v`: Enable verbose logging for debugging
 - `--help`, `-h`: Show help message
 
@@ -59,15 +61,35 @@ python review_scraper.py "HubSpot" "2023-06-01" "2023-12-31" all -v
 python review_scraper.py "Salesforce" "2023-01-01" "2023-12-31" capterra
 ```
 
-4. **Scrape Trustpilot reviews (bonus source):**
+4. **Scrape Trustpilot reviews (bonus source) with wrapped output:**
 ```bash
-python review_scraper.py "Zoom" "2023-01-01" "2023-12-31" trustpilot
+python review_scraper.py "Zoom" "2023-01-01" "2023-12-31" trustpilot --output-format wrapped
+```
+
+5. **Limit Capterra scrolling for faster execution:**
+```bash
+python review_scraper.py "Salesforce" "2023-01-01" "2023-12-31" capterra --max-scrolls 5
 ```
 
 ## Output Format
 
-The script outputs a JSON file with the following structure:
+The script outputs a JSON file. By default, it outputs just an array of reviews (as specified in the assignment). You can also use `--output-format wrapped` for additional metadata.
 
+### Default Output (Array Format)
+```json
+[
+  {
+    "title": "Great product for team collaboration",
+    "review": "We've been using this product for 2 years and it has transformed our workflow...",
+    "date": "2023-11-15T00:00:00",
+    "rating": 4.5,
+    "reviewer": "John D.",
+    "source": "G2"
+  }
+]
+```
+
+### Wrapped Output Format (with --output-format wrapped)
 ```json
 {
   "company_name": "Company Name",
@@ -77,23 +99,14 @@ The script outputs a JSON file with the following structure:
   },
   "total_reviews": 150,
   "sources_scraped": "all",
-  "reviews": [
-    {
-      "title": "Great product for team collaboration",
-      "description": "We've been using this product for 2 years and it has transformed our workflow...",
-      "date": "2023-11-15T00:00:00",
-      "rating": 4.5,
-      "reviewer": "John D.",
-      "source": "G2"
-    }
-  ]
+  "reviews": [...]
 }
 ```
 
 ### Review Object Fields
 
 - `title`: The title/headline of the review
-- `description`: The full text content of the review
+- `review`: The full text content of the review
 - `date`: ISO format date when the review was posted
 - `rating`: Numerical rating (if available)
 - `reviewer`: Name of the reviewer (anonymized if needed)
@@ -111,11 +124,15 @@ The script uses an object-oriented approach with a base `ReviewScraper` class an
 
 ### Key Features
 
-1. **Intelligent URL Discovery**: Automatically finds product/company pages through search
-2. **Dynamic Content Handling**: Uses Selenium for JavaScript-heavy sites like Capterra
-3. **Robust Date Parsing**: Handles various date formats across platforms
-4. **Error Recovery**: Continues scraping even if individual reviews fail to parse
-5. **Rate Limiting**: Implements delays between requests to avoid being blocked
+1. **Smart Pagination Logic**: Continues scraping until all reviews in date range are found, even if early pages contain newer reviews
+2. **Date-Based Stopping**: Efficiently stops when reaching reviews older than the specified date range
+3. **Flexible Output Formats**: Array format (default) or wrapped format with metadata
+4. **Intelligent URL Discovery**: Automatically finds product/company pages through search
+5. **Dynamic Content Handling**: Uses Selenium for JavaScript-heavy sites like Capterra
+6. **Robust Date Parsing**: Handles various date formats across platforms
+7. **Error Recovery**: Continues scraping even if individual reviews fail to parse
+8. **Rate Limiting**: Implements delays between requests to avoid being blocked
+9. **Scalability Controls**: Configurable limits for Capterra scrolling
 
 ### Third Source Integration (Bonus)
 

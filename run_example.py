@@ -60,7 +60,7 @@ def run_example():
     for review in all_reviews:
         review['date'] = review['date'].isoformat()
     
-    # Create output data
+    # Create output data (using wrapped format for example)
     output_data = {
         'company_name': company_name,
         'date_range': {
